@@ -92,3 +92,77 @@ test('preserves a saved memory and keeps it private', async ({ page, browser, ba
     await expect(page.getByRole('status').filter({ hasText: 'Воспоминание удалено' })).toBeVisible();
   }
 });
+
+test('deletes a two-memory exhibition while preserving its memories', async ({ page }) => {
+  test.setTimeout(90_000);
+  const { SMOKE_EMAIL: email, SMOKE_PASSWORD: password } = process.env;
+  if (!email || !password) {
+    throw new Error('Укажите SMOKE_EMAIL и SMOKE_PASSWORD тестового аккаунта.');
+  }
+
+  const title = 'Smoke выставка ' + randomUUID();
+  const titles = [title + ' билет', title + ' записка'];
+  const main = page.getByRole('main');
+  const navigation = page.getByRole('navigation', { name: 'Основная навигация' });
+  const openArchive = () => navigation.getByRole('button', { name: 'Мой архив', exact: true }).click();
+  const archiveHeading = name => main.getByRole('heading', { name, exact: true });
+
+  await page.goto('./');
+  await openArchive();
+  await signIn(page, email, password);
+  for (const memoryTitle of titles) {
+    const addMemory = main.getByRole('button', { name: 'Добавить воспоминание', exact: true });
+    await addMemory.first().click();
+    await main.getByLabel('Название').fill(memoryTitle);
+    await main.getByLabel('История').fill('Вымышленная история для проверки удаления выставки.');
+    await main.getByRole('button', { name: 'Сохранить воспоминание', exact: true }).click();
+    await expect(archiveHeading(memoryTitle)).toBeVisible();
+    await main.getByRole('button', { name: '← В архив', exact: true }).click();
+  }
+
+  await main.getByRole('button', { name: 'Собрать выставку из воспоминаний' }).click();
+  await main.getByLabel('Название выставки').fill(title);
+  for (const memoryTitle of titles) {
+    await main.getByRole('checkbox', { name: 'Включить: ' + memoryTitle, exact: true }).check();
+  }
+  await main.getByRole('button', { name: 'Сохранить выставку' }).click();
+  await expect(archiveHeading(title)).toBeVisible();
+
+  const exhibitions = navigation.getByRole('button', { name: 'Выставки', exact: true });
+  await page.reload();
+  await expect(navigation.getByRole('button', { name: /^Выйти/ })).toBeVisible();
+  await openArchive();
+  await archiveHeading(titles[0]).click();
+  const confirmMemoryDeletion = page.getByRole('dialog', { name: 'Удалить воспоминание?' });
+  await main.getByRole('button', { name: 'Удалить', exact: true }).click();
+  await confirmMemoryDeletion.getByRole('button', { name: 'Удалить', exact: true }).click();
+  await expect(main.getByRole('alert').filter({ hasText: 'Это воспоминание входит в выставку.' }).first()).toBeVisible();
+
+  await exhibitions.click();
+  await archiveHeading(title).click();
+  const deleteExhibition = main.getByRole('button', { name: 'Удалить выставку', exact: true });
+  const confirmExhibitionDeletion = page.getByRole('dialog', { name: 'Удалить выставку?' });
+  await deleteExhibition.click();
+  await confirmExhibitionDeletion.getByRole('button', { name: 'Отмена' }).click();
+  await expect(archiveHeading(title)).toBeVisible();
+  await deleteExhibition.click();
+  await confirmExhibitionDeletion.getByRole('button', { name: 'Удалить выставку', exact: true }).click();
+  await expect(archiveHeading('Мои выставки')).toBeVisible();
+  await expect(archiveHeading(title)).toHaveCount(0);
+
+  await page.reload();
+  await expect(navigation.getByRole('button', { name: /^Выйти/ })).toBeVisible();
+  await expect(main).toHaveAttribute('aria-busy', 'false');
+  await exhibitions.click();
+  await expect(archiveHeading('Мои выставки')).toBeVisible();
+  await expect(archiveHeading(title)).toHaveCount(0);
+
+  await openArchive();
+  for (const memoryTitle of titles) await expect(archiveHeading(memoryTitle)).toBeVisible();
+  for (const memoryTitle of titles) {
+    await archiveHeading(memoryTitle).click();
+    await main.getByRole('button', { name: 'Удалить', exact: true }).click();
+    await confirmMemoryDeletion.getByRole('button', { name: 'Удалить', exact: true }).click();
+    await expect(main.getByRole('status').filter({ hasText: 'Воспоминание удалено' })).toBeVisible();
+  }
+});
