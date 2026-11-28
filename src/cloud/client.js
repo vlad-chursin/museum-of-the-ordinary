@@ -7,7 +7,7 @@ if (publicKey?.startsWith('sb_secret_')) throw new Error('Для браузер�
 export const supabase = cloudConfigured ? createClient(projectUrl, publicKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
 }) : null;
-export const authRedirect = () => window.location.origin + '/';
+export const authRedirect = () => new URL(import.meta.env.BASE_URL, window.location.origin).href;
 
 // Public provider availability; no admin API or secret key is used.
 export async function googleProviderEnabled() {
