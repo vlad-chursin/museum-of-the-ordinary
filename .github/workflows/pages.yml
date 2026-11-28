@@ -84,4 +84,6 @@ jobs:
           SMOKE_BASE_URL: ${{ needs.deploy.outputs.url }}
           SMOKE_EMAIL: ${{ secrets.SMOKE_EMAIL }}
           SMOKE_PASSWORD: ${{ secrets.SMOKE_PASSWORD }}
+          SMOKE_SECOND_EMAIL: ${{ secrets.SMOKE_SECOND_EMAIL }}
+          SMOKE_SECOND_PASSWORD: ${{ secrets.SMOKE_SECOND_PASSWORD }}
         run: npm run test:smoke
