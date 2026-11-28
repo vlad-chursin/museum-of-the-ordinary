@@ -11,6 +11,12 @@ test('opens the example album without signing in', async ({ page }) => {
   await expect.poll(() => photo.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
 });
 
+test('explains an expired email link on the published app', async ({ page }) => {
+  await page.goto('./?error=access_denied&error_code=otp_expired');
+  await expect(page.getByRole('alert')).toContainText('Ссылка из письма недействительна');
+  await expect(page).not.toHaveURL(/error_code/);
+});
+
 async function signIn(page, email, password) {
   const main = page.getByRole('main');
   await main.getByLabel('Email').fill(email);

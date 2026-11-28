@@ -14,7 +14,7 @@ import BackupPanel from './BackupPanel';
 import { stored } from './storage';
 import { supabase } from './cloud/client';
 import AuthPanel from './cloud/AuthPanel';
-import { takeGoogleIntent, callbackMessage } from './cloud/auth-flow.js';
+import { takeGoogleIntent, callbackErrorCode, callbackMessage } from './cloud/auth-flow.js';
 import LocalArchive from './cloud/LocalArchive';
 import { ExhibitionList, ExhibitionEditor, ExhibitionViewer } from './Exhibitions';
 
@@ -64,8 +64,8 @@ function App(){
  useEffect(()=>{
   const googleTarget=(()=>{try{return takeGoogleIntent(window.sessionStorage);}catch{return null;}})();
   if(googleTarget){setAuthTarget(googleTarget);setViewNow('login');}
-  const callbackError=new URLSearchParams(window.location.search).get('error')||new URLSearchParams(window.location.hash.slice(1)).get('error');
-  if(callbackError){setError(callbackMessage(callbackError,Boolean(googleTarget)));setViewNow('login');history.replaceState({},'',window.location.pathname);} 
+  const callbackError=callbackErrorCode(window.location.search, window.location.hash);
+  if(callbackError){setError(callbackMessage(callbackError,Boolean(googleTarget)));setViewNow('login');history.replaceState({},'',window.location.pathname);}
   if(!supabase){setLoading(false);setAuthReady(true);setError('Не настроено подключение Supabase.');return;}
   const {data:{subscription}}=supabase.auth.onAuthStateChange((event,session)=>{
    setAuthUser(session?.user||null);setAuthReady(true);

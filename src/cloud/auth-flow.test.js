@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {saveGoogleIntent,takeGoogleIntent,callbackMessage} from './auth-flow.js';
+import {saveGoogleIntent,takeGoogleIntent,callbackErrorCode,callbackMessage} from './auth-flow.js';
 const storage=()=>{const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};};
 test('OAuth returns only to an allowed local view and consumes the intent once',()=>{
  const store=storage();saveGoogleIntent(store,'form',100);assert.equal(takeGoogleIntent(store,200),'form');assert.equal(takeGoogleIntent(store,200),null);
@@ -18,4 +18,13 @@ test('callback errors give a safe message without echoing provider content',()=>
  assert.match(callbackMessage('<script>unsafe</script>',true),/Google/);
  assert.equal(callbackMessage('<script>unsafe</script>',true).includes('unsafe'),false);
  assert.match(callbackMessage('otp_expired'),/истекла/);
+});
+
+test('email callback errors are distinct from Google cancellation', () => {
+  assert.equal(callbackErrorCode('?error=access_denied&error_code=otp_expired', ''), 'otp_expired');
+  assert.equal(callbackErrorCode('', '#error=access_denied&error_code=otp_expired'), 'otp_expired');
+  assert.equal(callbackErrorCode('?error=access_denied', ''), 'access_denied');
+  assert.equal(callbackErrorCode('?code=successful-callback', ''), null);
+  assert.match(callbackMessage('access_denied'), /Ссылка из письма/);
+  assert.match(callbackMessage('access_denied', true), /Вход отменён/);
 });

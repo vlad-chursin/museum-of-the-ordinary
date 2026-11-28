@@ -18,9 +18,16 @@ export function takeGoogleIntent(storage, now = Date.now()) {
     return intent.target;
   } catch { return null; }
 }
+export function callbackErrorCode(search, hash) {
+  const query = new URLSearchParams(search);
+  const fragment = new URLSearchParams(hash.slice(1));
+  return query.get('error_code') || fragment.get('error_code')
+    || query.get('error') || fragment.get('error');
+}
+
 export function callbackMessage(code, google = false) {
-  if (code === 'access_denied') return 'Вход отменён. Попробуйте снова или войдите по email.';
+  if (google && code === 'access_denied') return 'Вход отменён. Попробуйте снова или войдите по email.';
   return google
     ? 'Не удалось завершить вход через Google. Начните вход заново в этом браузере или используйте email.'
-    : 'Ссылка подтверждения недействительна или истекла. Запросите новую ссылку.';
+    : 'Ссылка из письма недействительна, истекла или уже использована. Запросите новую и откройте её в том же браузере.';
 }
