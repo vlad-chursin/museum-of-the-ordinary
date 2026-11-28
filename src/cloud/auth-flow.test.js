@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {saveGoogleIntent,takeGoogleIntent,callbackMessage} from './auth-flow.js';
+const storage=()=>{const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};};
+test('OAuth returns only to an allowed local view and consumes the intent once',()=>{
+ const store=storage();saveGoogleIntent(store,'form',100);assert.equal(takeGoogleIntent(store,200),'form');assert.equal(takeGoogleIntent(store,200),null);
+ saveGoogleIntent(store,'https://example.org',100);assert.equal(takeGoogleIntent(store,200),'archive');
+ saveGoogleIntent(store,'exhibitions',100);assert.equal(takeGoogleIntent(store,200),'exhibitions');
+});
+test('stale, future, damaged or unavailable intent storage cannot route a session',()=>{
+ const store=storage();saveGoogleIntent(store,'form',100);assert.equal(takeGoogleIntent(store,100+31*60*1000),null);
+ saveGoogleIntent(store,'form',100);assert.equal(takeGoogleIntent(store,99),null);
+ store.setItem('museum-google-intent','{bad');assert.equal(takeGoogleIntent(store,200),null);
+ assert.equal(takeGoogleIntent({getItem(){throw new Error('blocked');}}),null);
+});
+test('callback errors give a safe message without echoing provider content',()=>{
+ assert.match(callbackMessage('access_denied',true),/отменён/);
+ assert.match(callbackMessage('<script>unsafe</script>',true),/Google/);
+ assert.equal(callbackMessage('<script>unsafe</script>',true).includes('unsafe'),false);
+ assert.match(callbackMessage('otp_expired'),/истекла/);
+});
