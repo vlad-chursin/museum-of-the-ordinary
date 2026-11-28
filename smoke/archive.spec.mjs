@@ -23,7 +23,7 @@ test('saves a memory and finds it after reloading', async ({ page }) => {
   await page.getByRole('button', { name: 'Сохранить первую историю' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^Пароль/).fill(password);
-  await page.getByRole('button', { name: 'Войти', exact: true }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Войти', exact: true }).click();
 
   await page.getByLabel('Название').fill(title);
   await page.getByLabel('История').fill(story);
