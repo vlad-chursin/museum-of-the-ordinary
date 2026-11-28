@@ -22,7 +22,7 @@ npm run dev -- --port 5173 --strictPort
 
 ```bash
 npm run build
-node --test src/backup.test.js src/cloud/auth-flow.test.js
+npm test
 ```
 
 ## Что приложено
