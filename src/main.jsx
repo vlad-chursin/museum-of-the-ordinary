@@ -89,7 +89,7 @@ function App(){
   Promise.all([stored('getAll'),stored('getAll',undefined,'exhibitions')]).then(([m,e])=>{if(!cancelled){setRecords(m);setExhibitions(e);}}).catch(()=>{if(!cancelled)setError('Не удалось загрузить облачный архив. Проверьте соединение и настройку таблиц Supabase.');}).finally(()=>{if(!cancelled)setLoading(false);});
   return()=>{cancelled=true;};
  },[authReady,authUser?.id]);
- useEffect(()=>{if(authUser&&!recovery&&view==='login'&&!loading){setDemo(false);setQuery('');setFilter('all');if(authTarget==='form'){setCurrent(null);setDraft(blank());setViewNow('form');}else setViewNow(authTarget);}},[authUser?.id,recovery,loading]);
+ useEffect(()=>{if(authUser&&!recovery&&!recoveryToken&&view==='login'&&!loading){setDemo(false);setQuery('');setFilter('all');if(authTarget==='form'){setCurrent(null);setDraft(blank());setViewNow('form');}else setViewNow(authTarget);}},[authUser?.id,recovery,loading]);
  const ownRecords=profile?records.filter(r=>r.ownerId===profile.id):[];
  const ownExhibitions=profile?exhibitions.filter(e=>e.ownerId===profile.id):[];
 
