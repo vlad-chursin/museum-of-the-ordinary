@@ -11,12 +11,12 @@
 5. В Clients создать OAuth client ID типа Web application. Имя, например Museum local. Для Authorized JavaScript origins использовать http://localhost:5173 (не путать с URL возврата).
 6. В Authorized redirect URIs указать **https://lyxfczwrpfdfzuglsivp.supabase.co/auth/v1/callback**. Это callback облачного Supabase; адрес 127.0.0.1:54321 из примеров относится к локальному Supabase и здесь не подходит.
 7. Client ID и Client Secret ввести непосредственно в [Supabase → Authentication → Sign In / Providers → Google](https://supabase.com/dashboard/project/lyxfczwrpfdfzuglsivp/auth/providers). Включить Google и сохранить. Создание учётных данных и включение способа входа агент выполняет только после подтверждения конкретного действия либо владелец делает это сам. Client Secret не отправлять в чат, исходники или .env клиента. Skip nonce check и Allow users without email не включать.
-8. В Supabase URL Configuration оставить Site URL и redirect http://127.0.0.1:5173/. Если вход действительно нужен с http://localhost:5173/, добавить именно этот redirect тоже. До настройки использовать канонический адрес 127.0.0.1.
+8. В Supabase URL Configuration задать публичный Site URL с подпапкой проекта и добавить его в Redirect URLs. Для локального запуска добавить http://127.0.0.1:5173/. В Authorized JavaScript origins добавить https://vlad-chursin.github.io без подпапки.
 9. Выйти из приложения, открыть http://127.0.0.1:5173/, нажать «Войти через Google», выбрать тестовый Google-аккаунт и проверить возврат. Пароли и согласие на доступ владелец вводит/подтверждает сам. Затем проверить перезагрузку, личную запись и выход.
 
 ## Как работает код
 
-AuthPanel сначала читает публичную доступность Google-провайдера. Пока он выключен, форма остаётся на месте и предлагает email/password. При доступном провайдере Supabase SDK начинает signInWithOAuth, provider google, flow PKCE. redirectTo — корень текущего origin. Запрос не включает дополнительные Google API scopes или offline access.
+AuthPanel сначала читает публичную доступность Google-провайдера. Пока он выключен, форма остаётся на месте и предлагает email/password. При доступном провайдере Supabase SDK начинает signInWithOAuth, provider google, flow PKCE. redirectTo строится из текущего origin и базового пути Vite, включая подпапку проекта на GitHub Pages. Запрос не включает дополнительные Google API scopes или offline access.
 
 В sessionStorage временно сохраняется только имя целевого экрана (archive/form/exhibitions) и время, не URL, пароль или токен. По возвращении SDK обменивает code на сессию; приложение открывает нужный сценарий. Маркер одноразовый, действует 30 минут. Ссылка должна завершаться в том же браузере/вкладке. Отказ в согласии и ошибка возврата показывают безопасное сообщение без вывода сырых ответов провайдера.
 

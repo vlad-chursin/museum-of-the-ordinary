@@ -43,6 +43,8 @@ npm test
 
 ## Публикация через GitHub Pages
 
+Vite останавливает сборку, если в `VITE_SUPABASE_PUBLISHABLE_KEY` задан ключ другого типа, чем публичный `publishable` или `anon`.
+
 В настройках репозитория выберите **Pages → Source → GitHub Actions**. Добавьте
 две переменные Actions из `.env.example` и четыре секрета Actions для двух тестовых
 аккаунтов, указанные в разделе о smoke-тестах. Используйте тестовые записи.

@@ -1,6 +1,6 @@
 # Supabase: подключено, вход и облачный архив проверены
 
-Проект lyxfczwrpfdfzuglsivp. Публичные URL и ключ находятся в .env.local (не включать его в архив); .env.example содержит пустые поля. Настройки: Site URL и разрешённый redirect http://127.0.0.1:5173/. Email provider и Confirm email включены.
+Проект lyxfczwrpfdfzuglsivp. Публичные URL и ключ находятся в .env.local (не включать его в архив); .env.example содержит пустые поля. В Site URL указан публичный адрес https://vlad-chursin.github.io/museum-of-the-ordinary/. В Redirect URLs добавлены этот же адрес и http://127.0.0.1:5173/. Email provider и Confirm email включены.
 
 Схема supabase/schema.sql применена. Две таблицы с RLS по владельцу, без анонимного доступа. Фотографии небольшого учебного архива хранятся в JSONB как base64 под теми же RLS; отдельного публичного бакета нет. Проверка двух пользователей выполнена в откатываемой транзакции.
 
