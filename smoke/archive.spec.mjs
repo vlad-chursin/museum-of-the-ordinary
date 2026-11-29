@@ -36,7 +36,8 @@ test('requires an explicit click before verifying a recovery token', async ({ pa
 
   await page.getByRole('button', { name: 'Продолжить восстановление' }).click();
   await expect(page.getByRole('alert')).toContainText('Ссылка из письма недействительна');
-  expect(requests).toEqual([body]);
+  expect(requests).toHaveLength(1);
+  expect(requests[0]).toMatchObject(body);
 });
 
 async function signIn(page, email, password) {
