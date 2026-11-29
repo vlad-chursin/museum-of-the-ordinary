@@ -18,6 +18,13 @@ export function takeGoogleIntent(storage, now = Date.now()) {
     return intent.target;
   } catch { return null; }
 }
+export function recoveryTokenFromHash(hash) {
+  const params = new URLSearchParams(hash.slice(1));
+  const token = params.get('token_hash');
+  if (params.get('type') !== 'recovery' || !token || !/^[A-Za-z0-9_-]{16,256}$/.test(token)) return null;
+  return token;
+}
+
 export function callbackErrorCode(search, hash) {
   const query = new URLSearchParams(search);
   const fragment = new URLSearchParams(hash.slice(1));

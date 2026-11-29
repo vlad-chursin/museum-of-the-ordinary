@@ -17,6 +17,28 @@ test('explains an expired email link on the published app', async ({ page }) => 
   await expect(page).not.toHaveURL(/error_code/);
 });
 
+test('requires an explicit click before verifying a recovery token', async ({ page }) => {
+  const token = 'test_recovery_token_1234';
+  const body = { token_hash: token, type: 'recovery' };
+  const requests = [];
+  await page.route('**/auth/v1/verify', async route => {
+    requests.push(route.request().postDataJSON());
+    await route.fulfill({
+      status: 403,
+      json: { code: 'otp_expired', message: 'Synthetic expired token' },
+    });
+  });
+
+  await page.goto('./#type=recovery&token_hash=' + token);
+  await expect(page.getByRole('heading', { name: 'Подтвердить восстановление' })).toBeVisible();
+  await expect(page).not.toHaveURL(/token_hash/);
+  expect(requests).toEqual([]);
+
+  await page.getByRole('button', { name: 'Продолжить восстановление' }).click();
+  await expect(page.getByRole('alert')).toContainText('Ссылка из письма недействительна');
+  expect(requests).toEqual([body]);
+});
+
 async function signIn(page, email, password) {
   const main = page.getByRole('main');
   await main.getByLabel('Email').fill(email);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {saveGoogleIntent,takeGoogleIntent,callbackErrorCode,callbackMessage} from './auth-flow.js';
+import {saveGoogleIntent,takeGoogleIntent,callbackErrorCode,callbackMessage,recoveryTokenFromHash} from './auth-flow.js';
 const storage=()=>{const data=new Map();return {getItem:key=>data.get(key)??null,setItem:(key,value)=>data.set(key,value),removeItem:key=>data.delete(key)};};
 test('OAuth returns only to an allowed local view and consumes the intent once',()=>{
  const store=storage();saveGoogleIntent(store,'form',100);assert.equal(takeGoogleIntent(store,200),'form');assert.equal(takeGoogleIntent(store,200),null);
@@ -27,4 +27,12 @@ test('email callback errors are distinct from Google cancellation', () => {
   assert.equal(callbackErrorCode('?code=successful-callback', ''), null);
   assert.match(callbackMessage('access_denied'), /Ссылка из письма/);
   assert.match(callbackMessage('access_denied', true), /Вход отменён/);
+});
+
+test('only accepts recovery tokens in the fragment', () => {
+  const token = 'test_recovery_token_1234';
+  assert.equal(recoveryTokenFromHash('#type=recovery&token_hash=' + token), token);
+  assert.equal(recoveryTokenFromHash('#type=email&token_hash=' + token), null);
+  assert.equal(recoveryTokenFromHash('#type=recovery&token_hash=%3Cscript%3E'), null);
+  assert.equal(recoveryTokenFromHash('#type=recovery'), null);
 });

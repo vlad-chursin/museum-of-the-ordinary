@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Button, PasswordInput, TextInput } from '@mantine/core';
 import { supabase, authRedirect, googleProviderEnabled } from './client';
-import { saveGoogleIntent, clearGoogleIntent } from './auth-flow.js';
+import { saveGoogleIntent, clearGoogleIntent, callbackMessage } from './auth-flow.js';
 
 function messageFor(error) {
   if (error?.code === 'provider_disabled') return 'Вход через Google ещё не подключён. Пока войдите по email и паролю.';
@@ -12,7 +12,7 @@ function messageFor(error) {
   return 'Не удалось выполнить запрос. Проверьте соединение и повторите попытку.';
 }
 // Mount after the application's auth subscription has handled recovery/session state.
-export default function AuthPanel({ recovery = false, target = 'archive', onBack, onPasswordChanged }) {
+export default function AuthPanel({ recovery = false, recoveryToken, target = 'archive', onBack, onRecoveryVerified, onPasswordChanged }) {
   const [mode,setMode] = useState(recovery ? 'update' : 'login');
   const [email,setEmail] = useState(''),[password,setPassword] = useState(''),[confirm,setConfirm] = useState(''),[name,setName] = useState('');
   const [busy,setBusy] = useState(false),[googleBusy,setGoogleBusy] = useState(false),[error,setError] = useState(''),[message,setMessage] = useState('');
@@ -42,6 +42,26 @@ export default function AuthPanel({ recovery = false, target = 'archive', onBack
       if (!leaving) {setBusy(false);setGoogleBusy(false);}
     }
   }
+  async function verifyRecovery() {
+    setBusy(true);
+    setError('');
+    try {
+      const { data, error } = await supabase.auth.verifyOtp({
+        token_hash: recoveryToken,
+        type: 'recovery',
+      });
+      if (error || !data.session) {
+        setError(callbackMessage(error?.code));
+        return;
+      }
+      onRecoveryVerified();
+    } catch {
+      setError('Не удалось проверить ссылку. Проверьте соединение и попробуйте ещё раз.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function submit(event) {
     event.preventDefault();setError('');setMessage('');
     if (!supabase) {setError('Подключение Supabase ещё не настроено.');return;}
@@ -69,6 +89,20 @@ export default function AuthPanel({ recovery = false, target = 'archive', onBack
     } catch (e) {setError(messageFor(e));}
     finally {setBusy(false);}
   }
+  if (recoveryToken) {
+    return (
+      <section className="login-page">
+        <button className="back" disabled={busy} onClick={onBack}>← О проекте</button>
+        <h1 tabIndex="-1">Подтвердить восстановление</h1>
+        <div className="form-paper">
+          <p>Подтвердите запрос, чтобы задать новый пароль.</p>
+          {error && <Alert color="red" role="alert">{error}</Alert>}
+          <Button loading={busy} disabled={!supabase} onClick={verifyRecovery}>Продолжить восстановление</Button>
+        </div>
+      </section>
+    );
+  }
+
   const heading = mode==='signup'?'Создать свой архив':mode==='reset'?'Восстановить доступ':mode==='update'?'Новый пароль':'С возвращением';
   return <section className="login-page"><button className="back" disabled={busy} onClick={onBack}>← О проекте</button><h1 tabIndex="-1">{heading}</h1><p className="intro">{mode==='reset'?'Отправим ссылку для восстановления доступа.':mode==='update'?'Задайте новый пароль для своей учётной записи.':'Ваши воспоминания — в личной учётной записи.'}</p><form className="form-paper" onSubmit={submit} noValidate>{(mode==='login'||mode==='signup')&&<div className="google-auth"><Button type="button" variant="outline" fullWidth loading={googleBusy} disabled={busy&&!googleBusy||!supabase} onClick={googleSignIn}>Войти через Google</Button><p className="google-auth-note">Выберите свой Google-аккаунт. Пароль от Google здесь не нужен.</p><div className="auth-divider"><span>или по email</span></div></div>}<fieldset disabled={busy} className="auth-fields">{mode==='signup'&&<TextInput label="Имя" value={name} onChange={e=>setName(e.target.value)} autoComplete="name" required maxLength={50}/>} {mode!=='update'&&<TextInput type="email" label="Email" value={email} onChange={e=>setEmail(e.target.value)} autoComplete="email" required maxLength={254}/>} {mode!=='reset'&&<PasswordInput label={mode==='update'?'Новый пароль':'Пароль'} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==='login'?'current-password':'new-password'} required maxLength={128} description={mode!=='login'?'Не меньше 12 символов':undefined}/>} {(mode==='signup'||mode==='update')&&<PasswordInput label="Повторите пароль" value={confirm} onChange={e=>setConfirm(e.target.value)} autoComplete="new-password" required maxLength={128}/>}</fieldset>{error&&<Alert color="red" role="alert">{error}</Alert>}{message&&<Alert color="green" role="status">{message}</Alert>}<Button type="submit" loading={busy&&!googleBusy} disabled={!supabase||googleBusy}>{mode==='signup'?'Зарегистрироваться':mode==='reset'?'Отправить ссылку':mode==='update'?'Сохранить пароль':'Войти'}</Button>{mode==='login'&&<><Button variant="subtle" disabled={busy} onClick={()=>switchMode('reset')}>Не помню пароль</Button><p className="local-note">Ещё нет аккаунта? <button className="text-link" disabled={busy} onClick={()=>switchMode('signup')}>Создать</button></p></>}{(mode==='signup'||mode==='reset')&&<Button variant="subtle" disabled={busy} onClick={()=>switchMode('login')}>У меня уже есть аккаунт</Button>}</form></section>;
 }

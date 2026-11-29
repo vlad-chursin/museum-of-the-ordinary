@@ -14,7 +14,7 @@ import BackupPanel from './BackupPanel';
 import { stored } from './storage';
 import { supabase } from './cloud/client';
 import AuthPanel from './cloud/AuthPanel';
-import { takeGoogleIntent, callbackErrorCode, callbackMessage } from './cloud/auth-flow.js';
+import { takeGoogleIntent, callbackErrorCode, callbackMessage, recoveryTokenFromHash } from './cloud/auth-flow.js';
 import LocalArchive from './cloud/LocalArchive';
 import { ExhibitionList, ExhibitionEditor, ExhibitionViewer } from './Exhibitions';
 
@@ -50,6 +50,7 @@ function App(){
  const [demo,setDemo]=useState(true);
  const archivePosition=useRef({y:0,id:null});
  const [profile,setProfile]=useState(null),[exhibitions,setExhibitions]=useState([]),[authUser,setAuthUser]=useState(null),[recovery,setRecovery]=useState(false),[authReady,setAuthReady]=useState(false);
+ const [recoveryToken,setRecoveryToken]=useState(() => recoveryTokenFromHash(window.location.hash));
  const [authTarget,setAuthTarget]=useState('archive');
  const [activeExhibition,setActiveExhibition]=useState(null);
 
@@ -62,6 +63,10 @@ function App(){
  function discard(){const action=pendingLeave;dirtyRef.current=false;setEditorDirty(false);setPendingLeave(null);action?.();}
  useEffect(()=>{if(!memoryDirty&&!editorDirty)return;const warn=e=>{e.preventDefault();e.returnValue='';};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn);},[memoryDirty,editorDirty]);
  useEffect(()=>{
+  if(recoveryToken){
+   history.replaceState({},'',window.location.pathname);
+   setViewNow('login');
+  }
   const googleTarget=(()=>{try{return takeGoogleIntent(window.sessionStorage);}catch{return null;}})();
   if(googleTarget){setAuthTarget(googleTarget);setViewNow('login');}
   const callbackError=callbackErrorCode(window.location.search, window.location.hash);
@@ -115,7 +120,7 @@ function App(){
  const collection=demo?examples:ownRecords;
  const visible=collection.filter(r=>(filter==='all'||r.type===filter)&&[r.title,r.story,r.place].join(' ').toLocaleLowerCase('ru').includes(query.trim().toLocaleLowerCase('ru'))).sort((a,b)=>sort==='title'?a.title.localeCompare(b.title,'ru'):sort==='oldest'?a.createdAt-b.createdAt:b.createdAt-a.createdAt);
  return <><header className="topbar"><a href="#" className="brand" onClick={e=>{e.preventDefault();home();}}>Музей<br/><span>обычного</span></a><nav aria-label="Основная навигация" className="main-nav"><button aria-current={view==='home'?'page':undefined} onClick={()=>home()}>О проекте</button><button onClick={()=>home('how-it-works')}>Как это работает</button><button onClick={()=>requireProfile('exhibitions')} aria-current={view.startsWith('exhibition')?'page':undefined}>Выставки</button><button aria-current={view==='archive'&&!demo?'page':undefined} onClick={()=>openArchive(false)}>Мой архив <span aria-hidden="true">↗</span></button>{profile?<button onClick={logout} className="profile-action" title={'Открыт архив: '+profile.name}>Выйти <span>({profile.name})</span></button>:<button onClick={()=>requireProfile('archive')}>Войти</button>}</nav></header>
- <main aria-busy={loading}>{error&&<Alert color="red" role="alert">{error}</Alert>}{view==='login'?<AuthPanel target={authTarget} recovery={recovery} onBack={()=>home()} onPasswordChanged={()=>{setRecovery(false);setViewNow('archive');}}/>:
+ <main aria-busy={loading}>{error&&<Alert color="red" role="alert">{error}</Alert>}{view==='login'?<AuthPanel target={authTarget} recovery={recovery} recoveryToken={recoveryToken} onRecoveryVerified={()=>{setRecoveryToken(null);setRecovery(true);}} onBack={()=>{setRecoveryToken(null);home();}} onPasswordChanged={()=>{setRecovery(false);setViewNow('archive');}}/>:
  view==='exhibitions'?<ExhibitionList items={ownExhibitions} onCreate={()=>editExhibition()} onOpen={e=>{setActiveExhibition(e);setView('exhibition-view');}} onArchive={()=>openArchive(false)}/>:
  view==='exhibition-editor'?<ExhibitionEditor key={activeExhibition?.id||'new'} initial={activeExhibition} memories={ownRecords} ownerId={profile.id} Photo={Photo} onDirty={setEditorDirty} onBusy={setBusy} onCancel={()=>setView('exhibitions')} onSaved={e=>{dirtyRef.current=false;setEditorDirty(false);setExhibitions(items=>[...items.filter(x=>x.id!==e.id),e]);setActiveExhibition(e);setViewNow('exhibition-view');setNotice('Выставка сохранена');}}/>:
  view==='exhibition-view'?<ExhibitionViewer key={activeExhibition.id} exhibition={activeExhibition} memories={ownRecords} Photo={Photo} onBack={()=>setView('exhibitions')} onEdit={()=>editExhibition(activeExhibition)} onDelete={deleteExhibition}/>:
